@@ -23,7 +23,9 @@ If you select **Articles (pages)** in the add-on settings, the meta information 
 
 ### Restriction of modules
 
-The settings contain sample code for the input (requires Developer AddOn) to copy in order to implement access restrictions for modules. If a publication or deactivation date is specified in the module, this is displayed in edit mode, but the tags are not displayed in the frontend (compared to restriction of articles).
+The settings contain sample code for the input (requires Developer AddOn) to copy in order to implement access restrictions for modules.
+
+A module is restricted based on its **stored slice values** only: dbac looks at the 20 values (`REX_VALUE[1]`–`REX_VALUE[20]`) of each slice, decodes JSON values (e.g. from MForm) and uses the top-level keys `publication_date` and `deactivation_date`. Where the module code lives does not matter – classic modules with the fields in the database input work the same as modules whose code comes from files (e.g. etx_builder). Accepted formats are those of flatpickr (`2026-12-15 12:00`, `15.12.2026 12:00`) and anything `strtotime()` understands. An empty or unreadable module date is treated as not set (a typo does not hide the module). Note: any module that stores these keys is restricted, so do not use them for other purposes. If a publication or deactivation date is specified in the module, this is displayed in edit mode, but the tags are not displayed in the frontend (compared to restriction of articles).
 
 REDAXO caches the generated article content. dbac therefore writes a check into this cache that runs on every request, so publication and deactivation take effect at the right time regardless of who generated the cache. When the *Modules* setting is changed, and on install, update and uninstall, the generated article content is deleted and regenerated.
 

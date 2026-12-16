@@ -32,35 +32,64 @@ if (!function_exists('dbac_has_backend_session')) {
     }
 }
 
-// Liegt der aktuelle Zeitpunkt im Zeitfenster? Leere Angaben schränken nicht ein.
-// Nicht lesbare Angaben sperren (fail-closed), damit ein Tippfehler nichts freigibt.
-if (!function_exists('dbac_is_within_window')) {
-    function dbac_is_within_window(?string $publicationDate, ?string $deactivationDate, ?int $now = null): bool
+// Wandelt eine Datumsangabe in einen Zeitstempel um. Leer oder nicht lesbar → null.
+// Akzeptiert die flatpickr-Formate "2026-12-15 12:00" und "15.12.2026 12:00" (jeweils mit/ohne Sekunden
+// bzw. ohne Uhrzeit), sonst alles, was strtotime() versteht.
+if (!function_exists('dbac_parse_date')) {
+    function dbac_parse_date(mixed $value): ?int
     {
-        $now ??= time();
-
-        if (null !== $publicationDate && '' !== trim($publicationDate)) {
-            $publication = strtotime($publicationDate);
-            if (false === $publication || $now < $publication) {
-                return false;
-            }
+        if (!is_string($value) || '' === ($value = trim($value))) {
+            return null;
         }
-        if (null !== $deactivationDate && '' !== trim($deactivationDate)) {
-            $deactivation = strtotime($deactivationDate);
-            if (false === $deactivation || $now > $deactivation) {
-                return false;
+
+        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'd.m.Y H:i:s', 'd.m.Y H:i', 'd.m.y H:i', '!Y-m-d', '!d.m.Y'] as $format) {
+            $date = DateTimeImmutable::createFromFormat($format, $value);
+            // Rückformatieren: nur exakte Treffer (verhindert z. B. "26" als Jahr 0026 bei d.m.Y oder 31.13. → 31.01.)
+            if (false !== $date && $date->format(ltrim($format, '!')) === $value) {
+                return $date->getTimestamp();
             }
         }
 
-        return true;
+        $timestamp = strtotime($value);
+
+        return false === $timestamp ? null : $timestamp;
     }
 }
 
-// Wird zur Laufzeit aus dem generierten Artikel-Cache aufgerufen (siehe registerEP_SLICE_SHOW).
-if (!function_exists('dbac_slice_visible')) {
-    function dbac_slice_visible(?string $publicationDate, ?string $deactivationDate): bool
+// Liegt der Zeitpunkt im Zeitfenster? null = nicht gesetzt, schränkt nicht ein.
+if (!function_exists('dbac_is_within_timestamps')) {
+    function dbac_is_within_timestamps(?int $publication, ?int $deactivation, ?int $now = null): bool
     {
-        return dbac_is_within_window($publicationDate, $deactivationDate) || dbac_has_backend_session();
+        $now ??= time();
+
+        return (null === $publication || $now >= $publication)
+            && (null === $deactivation || $now <= $deactivation);
+    }
+}
+
+// Zeitfenster für Medien und Artikel. Leere Angaben schränken nicht ein.
+// Gesetzte, aber nicht lesbare Angaben sperren (fail-closed).
+if (!function_exists('dbac_is_within_window')) {
+    function dbac_is_within_window(?string $publicationDate, ?string $deactivationDate, ?int $now = null): bool
+    {
+        $publication = dbac_parse_date($publicationDate);
+        $deactivation = dbac_parse_date($deactivationDate);
+
+        if ((null === $publication && null !== $publicationDate && '' !== trim($publicationDate))
+            || (null === $deactivation && null !== $deactivationDate && '' !== trim($deactivationDate))) {
+            return false;
+        }
+
+        return dbac_is_within_timestamps($publication, $deactivation, $now);
+    }
+}
+
+// Module: wird zur Laufzeit aus dem generierten Artikel-Cache aufgerufen (siehe registerEP_SLICE_SHOW).
+// Erwartet bereits geparste Zeitstempel; nicht lesbare Angaben sind dort schon als "nicht gesetzt" behandelt.
+if (!function_exists('dbac_slice_visible')) {
+    function dbac_slice_visible(?int $publication, ?int $deactivation): bool
+    {
+        return dbac_is_within_timestamps($publication, $deactivation) || dbac_has_backend_session();
     }
 }
 
@@ -142,6 +171,46 @@ if (!function_exists('dbac_send_media_not_found')) {
     }
 }
 
+if (!function_exists('dbac_slice_values')) {
+    /**
+     * Die 20 Werte (value1–value20) des Slices aus dem SLICE_SHOW-Aufruf.
+     * Bevorzugt aus dem sql-Parameter (enthält die Zeile des gerade ausgegebenen Slices, auch bei der
+     * Cache-Generierung für andere Sprachen), sonst über rex_article_slice.
+     *
+     * @return list<mixed>|null
+     */
+    function dbac_slice_values(rex_extension_point $ep): ?array
+    {
+        $sql = $ep->getParam('sql');
+        if ($sql instanceof rex_sql) {
+            $column = rex::getTablePrefix() . 'article_slice.value';
+            if ($sql->hasValue($column . '1')) {
+                $values = [];
+                for ($i = 1; $i <= 20; ++$i) {
+                    $values[] = $sql->getValue($column . $i);
+                }
+                return $values;
+            }
+        }
+
+        $sliceId = (int) $ep->getParam('slice_id');
+        if ($sliceId <= 0) {
+            return null;
+        }
+        $clang = $ep->getParam('clang');
+        $slice = rex_article_slice::getArticleSliceById($sliceId, null !== $clang ? (int) $clang : false);
+        if (!$slice) {
+            return null;
+        }
+
+        $values = [];
+        for ($i = 1; $i <= 20; ++$i) {
+            $values[] = $slice->getValue($i);
+        }
+        return $values;
+    }
+}
+
 if (!function_exists('registerEP_SLICE_SHOW')) {
     /**
      * Module mit publication_date/deactivation_date.
@@ -154,35 +223,35 @@ if (!function_exists('registerEP_SLICE_SHOW')) {
     function registerEP_SLICE_SHOW(): void
     {
         rex_extension::register('SLICE_SHOW', static function (rex_extension_point $ep) {
-            $sql = $ep->getParam('sql');
-            if (!$sql instanceof rex_sql) {
-                return null;
-            }
-
-            $prefix = rex::getTablePrefix();
-            $input = (string) $sql->getValue($prefix . 'module.input');
-
-            // Nur Module, die beide Felder im Input haben (siehe Codebeispiel in den Einstellungen)
-            if (!str_contains($input, 'publication_date') || !str_contains($input, 'deactivation_date')) {
+            // Entscheidend sind allein die gespeicherten Slice-Werte, nicht der Modul-Code
+            // (der kann z. B. bei etx_builder aus Dateien kommen).
+            $values = dbac_slice_values($ep);
+            if (null === $values) {
                 return null;
             }
 
             $publicationDate = null;
             $deactivationDate = null;
-            for ($i = 1; $i <= 20; ++$i) {
-                $decoded = json_decode((string) $sql->getValue($prefix . 'article_slice.value' . $i), true);
+            foreach ($values as $value) {
+                if (!is_string($value) || '' === $value) {
+                    continue;
+                }
+                $decoded = json_decode($value, true);
                 if (!is_array($decoded)) {
                     continue;
                 }
-                if (!empty($decoded['publication_date']) && is_string($decoded['publication_date'])) {
+                if (isset($decoded['publication_date']) && is_string($decoded['publication_date']) && '' !== trim($decoded['publication_date'])) {
                     $publicationDate = $decoded['publication_date'];
                 }
-                if (!empty($decoded['deactivation_date']) && is_string($decoded['deactivation_date'])) {
+                if (isset($decoded['deactivation_date']) && is_string($decoded['deactivation_date']) && '' !== trim($decoded['deactivation_date'])) {
                     $deactivationDate = $decoded['deactivation_date'];
                 }
             }
 
-            if (!$publicationDate && !$deactivationDate) {
+            // Nicht lesbare Angaben gelten bei Modulen als nicht gesetzt (keine Sperre wegen Tippfehler).
+            $publicationTimestamp = dbac_parse_date($publicationDate);
+            $deactivationTimestamp = dbac_parse_date($deactivationDate);
+            if (null === $publicationTimestamp && null === $deactivationTimestamp) {
                 return null;
             }
 
@@ -192,27 +261,25 @@ if (!function_exists('registerEP_SLICE_SHOW')) {
             // function_exists: Ist dbac deaktiviert, darf der alte Cache keinen Fatal Error auslösen.
             if (preg_match('/^\s*require rex_stream::factory\(/', $subject)) {
                 return "if (!function_exists('dbac_slice_visible') || dbac_slice_visible("
-                    . var_export($publicationDate, true) . ', ' . var_export($deactivationDate, true) . ")) {\n"
+                    . var_export($publicationTimestamp, true) . ', ' . var_export($deactivationTimestamp, true) . ")) {\n"
                     . $subject
                     . "}\n";
             }
 
             // Sofort ausgewerteter Inhalt
             if (!rex::isBackend()) {
-                return dbac_slice_visible($publicationDate, $deactivationDate) ? null : '';
+                return dbac_slice_visible($publicationTimestamp, $deactivationTimestamp) ? null : '';
             }
 
             // Backend-Editor: Hinweise anzeigen, Modul bleibt sichtbar
             $addon = rex_addon::get('dbac');
             $now = time();
-            $publicationTimestamp = $publicationDate ? strtotime($publicationDate) : false;
-            $deactivationTimestamp = $deactivationDate ? strtotime($deactivationDate) : false;
 
             $htmlBackend = '';
-            if (false !== $publicationTimestamp && $now < $publicationTimestamp) {
+            if (null !== $publicationTimestamp && $now < $publicationTimestamp) {
                 $htmlBackend .= '<div class="alert alert-info">' . rex_escape($addon->i18n('general_modul') . ' ' . $addon->i18n('publication_date')) . ' — <span>' . date('d.m.Y H:i:s', $publicationTimestamp) . '</span></div>';
             }
-            if (false !== $deactivationTimestamp && $now > $deactivationTimestamp) {
+            if (null !== $deactivationTimestamp && $now > $deactivationTimestamp) {
                 $htmlBackend .= '<div class="alert alert-danger">' . rex_escape($addon->i18n('general_modul') . ' ' . $addon->i18n('deactivation_date')) . ' — <span>' . date('d.m.Y H:i:s', $deactivationTimestamp) . '</span></div>';
             }
             if ('' === $htmlBackend) {

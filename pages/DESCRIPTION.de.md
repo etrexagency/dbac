@@ -23,7 +23,9 @@ Wählt man in den Einstellungen des AddOns **Artikel (Seiten)** aus, werden die 
 
 ### Einschränkung von Modulen
 
-In den Einstellungen befindet sich Beispiel Code für den Input (benötigt Developer AddOn) zum kopieren um die Zugriffseinschränkung für Module zu implementieren. Bei Angabe von Publizierungs- oder Deaktivierungsdatum im Modul wird dies im Editiermodus angezeigt, im Frontend zeigt es die Tags nicht an (im Gegensatz zur Einschränkung von Artikel).
+In den Einstellungen befindet sich Beispiel Code für den Input (benötigt Developer AddOn) zum kopieren um die Zugriffseinschränkung für Module zu implementieren.
+
+Ob ein Modul eingeschränkt wird, entscheiden allein die **gespeicherten Slice-Werte**: dbac durchsucht die 20 Werte (`REX_VALUE[1]`–`REX_VALUE[20]`) jedes Slices, dekodiert JSON-Werte (z. B. von MForm) und verwendet die Schlüssel `publication_date` und `deactivation_date` der obersten Ebene. Wo der Modulcode liegt, spielt keine Rolle: Klassische Module mit den Feldern im DB-Input funktionieren genauso wie Module, deren Code aus Dateien kommt (z. B. etx_builder). Akzeptiert werden die flatpickr-Formate (`2026-12-15 12:00`, `15.12.2026 12:00`) und alles, was `strtotime()` versteht. Ein leeres oder nicht lesbares Moduldatum gilt als nicht gesetzt (ein Tippfehler versteckt das Modul nicht). Hinweis: Jedes Modul, das diese Schlüssel speichert, wird eingeschränkt; sie sollten also nicht für andere Zwecke verwendet werden. Bei Angabe von Publizierungs- oder Deaktivierungsdatum im Modul wird dies im Editiermodus angezeigt, im Frontend zeigt es die Tags nicht an (im Gegensatz zur Einschränkung von Artikel).
 
 REDAXO legt den generierten Artikelinhalt in einem Cache ab. dbac schreibt deshalb eine Prüfung in diesen Cache, die bei jedem Aufruf läuft. So greifen Publizierung und Deaktivierung zum richtigen Zeitpunkt, egal wer den Cache erzeugt hat. Beim Ändern der Einstellung *Module* sowie bei Installation, Update und Deinstallation werden die generierten Artikelinhalte gelöscht und neu erzeugt.
 

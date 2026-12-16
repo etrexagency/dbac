@@ -9,7 +9,9 @@
 - Module: Die Sichtbarkeit wurde nur beim Generieren des Artikel-Caches entschieden. Rief eine angemeldete Person die Seite zuerst auf, war das Modul danach für alle sichtbar, auch vor dem Publizierungs- bzw. nach dem Deaktivierungsdatum. Jetzt steckt eine Prüfung im Cache, die bei jedem Aufruf läuft. Module in weiteren Sprachen werden jetzt ebenfalls geschützt.
 - Medien: Media-Manager-URLs unter `/redaxo/index.php?rex_media_type=…` wurden nicht geprüft (ohne Login erreichbar). Die Prüfung läuft jetzt auch im Backend; angemeldete Backend-Benutzer behalten die Vorschau.
 - Medien: Dateien mit Deaktivierungsdatum werden nicht mehr mit `public, max-age=31536000, immutable` ausgeliefert, sondern mit `private, no-cache`; die Vorschau gesperrter Dateien mit `private, no-store`.
-- Nicht lesbare Datumsangaben sperren jetzt (fail-closed) statt freizugeben, bei Medien, Artikeln und Modulen.
+- Module: Erkennung allein über die gespeicherten Slice-Werte `publication_date`/`deactivation_date`, nicht mehr über den Modul-Input. Damit funktionieren auch Module, deren Code aus Dateien kommt (z. B. etx_builder); keine zusätzliche DB-Abfrage pro Slice mehr, keine Warnings bei fehlenden Schlüsseln oder Nicht-JSON-Werten
+- Datumsangaben in den flatpickr-Formaten `2026-12-15 12:00` und `15.12.2026 12:00` werden zuverlässig gelesen
+- Nicht lesbare Datumsangaben: Bei Medien und Artikeln sperren sie (fail-closed), bei Modulen gelten sie als nicht gesetzt
 - Generierte Artikelinhalte werden bei Update, Installation, Deinstallation und beim Ändern der Einstellung *Module* gelöscht.
 
 ### 1.1.11
