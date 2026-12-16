@@ -10,13 +10,16 @@ https://redaxo.org/doku/master/addon-assets
   padding: 5px 10px;
   font-size: 0.75rem;
   color: #fff;
-  z-index: 9999999;
 }
 .dbac_tags {
   position: fixed;
   bottom: 0;
   right: 0;
   display: flex;
+  /* Höchstmöglicher Wert, damit die Hinweise über allen Seitenelementen liegen */
+  z-index: 2147483647;
+  /* Hinweise blockieren keine Klicks auf darunterliegende Elemente */
+  pointer-events: none;
 }
 .dbac_unpublished-tag span,
 .dbac_deactivated-tag span {

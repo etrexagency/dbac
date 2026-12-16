@@ -12,6 +12,7 @@
 - Module: Erkennung allein über die gespeicherten Slice-Werte `publication_date`/`deactivation_date`, nicht mehr über den Modul-Input. Damit funktionieren auch Module, deren Code aus Dateien kommt (z. B. etx_builder); keine zusätzliche DB-Abfrage pro Slice mehr, keine Warnings bei fehlenden Schlüsseln oder Nicht-JSON-Werten
 - Datumsangaben in den flatpickr-Formaten `2026-12-15 12:00` und `15.12.2026 12:00` werden zuverlässig gelesen
 - Nicht lesbare Datumsangaben: Bei Medien und Artikeln sperren sie (fail-closed), bei Modulen gelten sie als nicht gesetzt
+- Frontend-Hinweise (`.dbac_tags`) liegen mit höchstem z-index über allen Seitenelementen und blockieren mit `pointer-events: none` keine Klicks
 - Generierte Artikelinhalte werden bei Update, Installation, Deinstallation und beim Ändern der Einstellung *Module* gelöscht.
 
 ### 1.1.11
