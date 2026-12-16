@@ -3,7 +3,7 @@
 # Alle hier gesetzten Werte können über `$addon->getProperty($key)` abgefragt werden
 
 package: dbac # Pflichtfeld
-version: "1.1.10" # Pflichtfeld
+version: "1.1.11" # Pflichtfeld
 author: Loris Vonlanthen # Pflichtfeld für FOR-AddOns
 supportpage: https://etrex.ch # Github-Adresse des AddOns
 
@@ -16,7 +16,6 @@ requires:
     metainfo: ">=2.6.0"
     flatpickr: ">=1.1.0"
     bloecks: ">=4.0.0"
-
 
 default_config:
   mediapool: true

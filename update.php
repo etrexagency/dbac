@@ -1,25 +1,15 @@
 <?php
 
 // Die `update.php` wird ausgeführt, wenn eine Aktualisierung über den Installer erfolgt.
-// Die` update.php` wird nicht bei einem manuellen Update ausgeführt.
-// Hier können zum Beispiel DB-Tabellen angepasst werden
+// Die `update.php` wird nicht bei einem manuellen Update ausgeführt.
+//
+// Sie läuft aus dem Verzeichnis der NEUEN Version, deren lib/ aber noch nicht im Autoloader ist.
+// Deshalb die Klasse direkt einbinden.
 
-$addon = rex_addon::get('dbac');
-
-// getVersion() liefert die noch aktuell installierte Version
-if (rex_version::compare($addon->getVersion(), '1.1', '<')) {
-    // Änderungen für Nutzer die von Versionen kleiner 1.1 kommen
+if (!class_exists('dbac_metainfo', false)) {
+    require_once __DIR__ . '/lib/dbac_metainfo.php';
 }
 
-if (rex_version::compare($addon->getVersion(), '1.2', '<')) {
-    // Änderungen für Nutzer die von Versionen kleiner 1.2 kommen
-}
-
-// DB-Anpassungen:
-// rex_sql_table::get(rex::getTable('dbac'))
-//     ->ensureColumn(new rex_sql_column('new_column', 'varchar(255)'))
-//     ->alter()
-// ;
-
-// Update kann abgebrochen werden:
-// throw new rex_functional_exception('Fehlermeldung');
+// Ab 1.1.11 werden die Metainfo-Felder nicht mehr in boot.php angelegt. Einmal abgleichen, damit
+// z. B. verwaiste Spalten (Spalte vorhanden, Eintrag in rex_metainfo_field fehlt) nachgetragen werden.
+dbac_metainfo::sync();

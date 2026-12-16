@@ -1,19 +1,22 @@
 
 <?php
 
-// Funktion fürs Prüfen ob ein Metainfo Feld existiert oder nicht
+// Funktion fürs Prüfen ob ein Metainfo Feld existiert oder nicht.
+// @deprecated Wird von dbac nicht mehr verwendet (siehe dbac_metainfo); bleibt für Kompatibilität.
 if (!function_exists('metainfoFieldExists')) {
-    function metainfoFieldExists(string $name, string $type = 'text'): bool
+    function metainfoFieldExists(string $name, ?string $type = null): bool
     {
-        return rex_sql::factory()->getArray("
-            SELECT f.* 
-            FROM rex_metainfo_field f
-            LEFT JOIN rex_metainfo_type t ON f.type_id = t.id
-            WHERE f.name = :name AND t.label = :type
-        ", [
-            'name' => $name,
-            'type' => $type
-        ]) !== [];
+        $sql = rex_sql::factory();
+        $query = 'SELECT f.id FROM ' . $sql->escapeIdentifier(rex::getTable('metainfo_field')) . ' f'
+            . ' LEFT JOIN ' . $sql->escapeIdentifier(rex::getTable('metainfo_type')) . ' t ON f.type_id = t.id'
+            . ' WHERE f.name = :name';
+        $params = ['name' => $name];
+        if (null !== $type) {
+            $query .= ' AND t.label = :type';
+            $params['type'] = $type;
+        }
+
+        return [] !== $sql->getArray($query . ' LIMIT 1', $params);
     }
 }
 

@@ -2,6 +2,15 @@
 
 ## Versionen
 
+### 1.1.11
+
+- Metainfo-Felder werden nur noch beim Speichern der Einstellungen sowie in `install.php`/`update.php` angelegt bzw. entfernt, nicht mehr bei jedem Request in `boot.php`
+- Neue Klasse `dbac_metainfo` mit `ensureField()`: bestehende Einträge bleiben unverändert (Typ keine Bedingung), verwaiste Spalten (Spalte da, Eintrag in `rex_metainfo_field` fehlt) werden ohne Datenverlust nachgetragen
+- Rückgaben von `rex_metainfo_add_field()`/`rex_metainfo_delete_field()` werden geprüft; Fehler stehen im System-Log und werden in den Einstellungen angezeigt
+- Typ-IDs (`text`, `legend`) werden per Label ermittelt statt hart codiert; alle SQL-Abfragen verwenden `rex::getTable()`
+- Übergangslösung: Kalender für die dbac-Datumsfelder im Metainfo-Overlay von MediaPlace (`assets/js/flatpickr-dynamic.js`)
+- Doku: Media-Teil gilt nur für Media-Manager-URLs, direkte Aufrufe von `/media/<datei>` werden nicht geprüft; Abschnitt „Zusammenspiel mit MediaPlace“
+
 ### 1.1.10
 
 - Removed metainfo callback

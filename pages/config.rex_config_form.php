@@ -15,7 +15,8 @@ https://redaxo.org/doku/master/konfiguration_form
 $addon = rex_addon::get('dbac');
 
 // Instanzieren des Formulars
-$form = rex_config_form::factory('dbac');
+// dbac_config_form legt nach dem Speichern die Metainfo-Felder an bzw. entfernt sie (lib/dbac_metainfo.php)
+$form = dbac_config_form::factory('dbac');
 
 $field = $form->addFieldset($addon->i18n('config_title'));
 

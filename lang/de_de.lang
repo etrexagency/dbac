@@ -24,6 +24,7 @@ dbac_config_title = Publikations- und Deaktivierungsdatum anzeigen in
 dbac_config_medienpool = Medienpool Dateien
 dbac_config_site = Artikel (Seiten)
 dbac_config_module = Module
+dbac_config_metainfo_error = Die Einstellungen wurden gespeichert, aber nicht alle Metainfo-Felder konnten angelegt bzw. entfernt werden (Details im System-Log):
 dbac_config_input_title = Modul Input.php (für Developer AddOn)
 
 # Allgemein

@@ -16,18 +16,8 @@ if (rex::isBackend() && is_object(rex::getUser())) {
 }
 
 
-// Benötigt Metainfo Funktionen
-require_once rex_path::addon('metainfo', 'functions/function_metainfo.php');
-
-// Metainfo Felder holen
-if (!rex_addon::get('metainfo')->hasProperty('metaTables')) {
-    rex_addon::get('metainfo')->setProperty('metaTables', [
-        'art_' => rex::getTablePrefix() . 'article',
-        'cat_' => rex::getTablePrefix() . 'article',
-        'med_' => rex::getTablePrefix() . 'media',
-        'clang_' => rex::getTablePrefix() . 'clang',
-    ]);
-}
+// Hinweis: Die Metainfo-Felder werden nicht mehr hier angelegt/entfernt, sondern nur beim Speichern
+// der Einstellungen sowie in install.php und update.php (siehe lib/dbac_metainfo.php).
 
 // Checkbox Werte auslesen
 $activateInMediapool = rex_config::get('dbac', 'mediapool');
@@ -51,144 +41,36 @@ if ($activateInModules) {
     registerEP_SLICE_SHOW();
 }
 
-$dataLocale = "de";
-if (str_contains(rex_i18n::getLocale(), "en")) {
-    $dataLocale = "en";
-}
-
 /**  MEDIENPOOL **/
+// Gilt nur für Auslieferungen über den Media Manager (MEDIA_MANAGER_BEFORE_SEND).
+// Direkte Aufrufe von /media/<datei> werden NICHT geprüft.
 if ($activateInMediapool) {
-
-    // MetaInfo Feld hinzufügen: Legende
-    if (!metainfoFieldExists('med_legend_access_control', 'legend')) {
-        rex_metainfo_add_field(
-            $addon->i18n('visibility'),
-            'med_legend_access_control',
-            0,
-            '',
-            12,
-            '',
-            '',
-            '',
-            '',
-            ''
-        );
-    }
-
-    // MetaInfo Feld hinzufügen: Publication date
-    if (!metainfoFieldExists('med_publication_date', 'text')) {
-        rex_metainfo_add_field(
-            $addon->i18n('publication_date'),
-            'med_publication_date',
-            1,
-            'class="form-control flatpickr" data-enableTime=true data-locale=' . $dataLocale,
-            1,
-            '',
-            '',
-            '',
-            '',
-            ''
-        );
-    }
-
-    // MetaInfo Feld hinzufügen: Deactivation date
-    if (!metainfoFieldExists('med_deactivation_date', 'text')) {
-        // Dann das Feld anlegen
-        rex_metainfo_add_field(
-            $addon->i18n('deactivation_date'),
-            'med_deactivation_date',
-            2,
-            'class="form-control flatpickr" data-enableTime=true data-locale=' . $dataLocale,
-            1,  // 1 = Text
-            '',
-            '',
-            '',
-            '',
-            ''
-        );
-    }
-
-    // Nur im Frontend
     if (rex::isFrontend()) {
         registerEP_MEDIA_MANAGER_BEFORE_SEND();
     }
-} else {
-    if (metainfoFieldExists('med_legend_access_control', 'legend')) {
-        rex_metainfo_delete_field('med_legend_access_control');
-    }
-    if (metainfoFieldExists('med_publication_date', 'text')) {
-        rex_metainfo_delete_field('med_publication_date');
-    }
-    if (metainfoFieldExists('med_deactivation_date', 'text')) {
-        rex_metainfo_delete_field('med_deactivation_date');
+
+    // Übergangslösung: flatpickr für die dbac-Datumsfelder im Metainfo-Overlay von MediaPlace.
+    // Details in assets/js/flatpickr-dynamic.js und im README (Zusammenspiel mit MediaPlace).
+    if (rex::isBackend() && rex::getUser()
+        && rex_addon::get('mediaplace')->isAvailable()
+        && rex_addon::get('flatpickr')->isAvailable()) {
+        rex_extension::register('OUTPUT_FILTER', static function (rex_extension_point $ep) use ($addon) {
+            $subject = $ep->getSubject();
+            $script = rex_file::get($addon->getPath('assets/js/flatpickr-dynamic.js'));
+            if (!$script || !str_contains($subject, '</body>')) {
+                return null;
+            }
+
+            return str_replace(
+                '</body>',
+                '<script nonce="' . rex_response::getNonce() . '">' . $script . '</script></body>',
+                $subject,
+            );
+        }, rex_extension::LATE);
     }
 }
 
 /**  ARTIKEL **/
-
-if ($activateInPages) {
-    // MetaInfo Feld hinzufügen: Legende
-    if (!metainfoFieldExists('art_legend_access_control', 'legend')) {
-        rex_metainfo_add_field(
-            $addon->i18n('visibility'),
-            'art_legend_access_control',
-            0,
-            '',
-            12,
-            '',
-            '',
-            '',
-            '',
-            ''
-        );
-    }
-
-
-    // MetaInfo Feld hinzufügen: Publication date
-    if (!metainfoFieldExists('art_publication_date', 'text')) {
-        rex_metainfo_add_field(
-            $addon->i18n('publication_date'),
-            'art_publication_date',
-            1,
-            'class="form-control flatpickr" data-enableTime=true data-locale=' . $dataLocale,
-            1,
-            '',
-            '',
-            '',
-            '',
-            ''
-        );
-    }
-
-    // MetaInfo Feld hinzufügen: Deactivation date
-    if (!metainfoFieldExists('art_deactivation_date', 'text')) {
-        // Dann das Feld anlegen
-        rex_metainfo_add_field(
-            $addon->i18n('deactivation_date'),
-            'art_deactivation_date',
-            2,
-            'class="form-control flatpickr" data-enableTime=true data-locale=' . $dataLocale,
-            1,  // 1 = Text
-            '',
-            '',
-            '',
-            '',
-            ''
-        );
-    }
-
-    // Nur im Frontend
-    if (rex::isFrontend()) {
-        registerEP_ART_INIT();
-    }
-} else {
-    if (metainfoFieldExists('art_legend_access_control', 'legend')) {
-        rex_metainfo_delete_field('art_legend_access_control');
-    }
-    if (metainfoFieldExists('art_publication_date', 'text')) {
-        rex_metainfo_delete_field('art_publication_date');
-    }
-    if (metainfoFieldExists('art_deactivation_date', 'text')) {
-        rex_metainfo_delete_field('art_deactivation_date');
-    }
+if ($activateInPages && rex::isFrontend()) {
+    registerEP_ART_INIT();
 }
