@@ -10,6 +10,13 @@ If you select Media Pool in the add-on settings, the fields `med_publication_dat
 
 > **Important: only Media Manager URLs are checked.** The check runs in `MEDIA_MANAGER_BEFORE_SEND`, i.e. only for files delivered through the Media Manager (e.g. `/media/<type>/<file>` with a media type, or `index.php?rex_media_type=…&rex_media_file=…`). **Direct requests to `/media/<file>` are served by the web server and are NOT checked** – a restricted file stays reachable that way. Link restricted files only via Media Manager URLs and, if necessary, block direct access to `/media/` on the web server.
 
+Details of the media check:
+
+- Media Manager URLs are checked in the frontend **and** in the backend (`/redaxo/index.php?rex_media_type=…&rex_media_file=…` works without login as well).
+- Logged-in backend users can still open restricted files (preview); these responses are sent with `Cache-Control: private, no-store`.
+- Files with a deactivation date are sent with `Cache-Control: private, no-cache` instead of the Media Manager's `public, max-age=31536000, immutable`. Browsers and proxies must revalidate, so the file is no longer delivered from caches after the deactivation date. Copies cached by older versions of dbac may persist until they expire.
+- A date that is set but cannot be parsed blocks access (fail-closed).
+
 ### Restriction of articles (pages)
 
 If you select **Articles (pages)** in the add-on settings, the meta information fields `art_publication_date` and `art_deactivation_date` are created under the **Articles** category. When the file is called up, the extension point `ART_INIT` checks whether the article can be accessed or not. If not, the page cannot be accessed by logged-out users and a 404 error is thrown.
@@ -17,6 +24,8 @@ If you select **Articles (pages)** in the add-on settings, the meta information 
 ### Restriction of modules
 
 The settings contain sample code for the input (requires Developer AddOn) to copy in order to implement access restrictions for modules. If a publication or deactivation date is specified in the module, this is displayed in edit mode, but the tags are not displayed in the frontend (compared to restriction of articles).
+
+REDAXO caches the generated article content. dbac therefore writes a check into this cache that runs on every request, so publication and deactivation take effect at the right time regardless of who generated the cache. When the *Modules* setting is changed, and on install, update and uninstall, the generated article content is deleted and regenerated.
 
 ## Creation of the meta info fields
 

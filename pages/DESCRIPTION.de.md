@@ -10,6 +10,13 @@ Wählt man in den Einstellungen des AddOns Medienpool aus, werden im AddOn **Met
 
 > **Wichtig: Geprüft werden nur Media-Manager-URLs.** Die Prüfung läuft im Extension Point `MEDIA_MANAGER_BEFORE_SEND`, also nur für Dateien, die über den Media Manager ausgeliefert werden (z. B. `/media/<typ>/<datei>` mit Mediatyp oder `index.php?rex_media_type=…&rex_media_file=…`). **Direkte Aufrufe von `/media/<datei>` liefert der Webserver aus, sie werden NICHT geprüft.** Eine gesperrte Datei bleibt auf diesem Weg erreichbar. Gesperrte Dateien nur über Media-Manager-URLs verlinken und bei Bedarf den direkten Zugriff auf `/media/` im Webserver sperren.
 
+Details zur Medien-Prüfung:
+
+- Media-Manager-URLs werden im Frontend **und** im Backend geprüft (`/redaxo/index.php?rex_media_type=…&rex_media_file=…` funktioniert auch ohne Login).
+- Angemeldete Backend-Benutzer können gesperrte Dateien weiterhin öffnen (Vorschau); diese Antworten werden mit `Cache-Control: private, no-store` gesendet.
+- Dateien mit Deaktivierungsdatum werden mit `Cache-Control: private, no-cache` statt mit `public, max-age=31536000, immutable` des Media Managers ausgeliefert. Browser und Proxys müssen nachfragen, die Datei kommt nach dem Deaktivierungsdatum also nicht mehr aus Caches. Kopien, die mit älteren dbac-Versionen zwischengespeichert wurden, können bis zu ihrem Ablauf bestehen bleiben.
+- Ein gesetztes, aber nicht lesbares Datum sperrt den Zugriff (fail-closed).
+
 ### Einschränkung von Artikel (Seiten)
 
 Wählt man in den Einstellungen des AddOns **Artikel (Seiten)** aus, werden die Metainformationsfelder `art_publication_date` und `art_deactivation_date` unter der Kategorie **Artikel** erstellt. Mittels dem Extension Points `ART_INIT` wird beim Aufrufen der Datei geprüft, ob man auf den Artikel zugreifen darf oder nicht. Falls nicht, kann die Seite für abgemeldete Benutzer nicht aufgerufen werden und ein 404 wird geworfen.
@@ -17,6 +24,8 @@ Wählt man in den Einstellungen des AddOns **Artikel (Seiten)** aus, werden die 
 ### Einschränkung von Modulen
 
 In den Einstellungen befindet sich Beispiel Code für den Input (benötigt Developer AddOn) zum kopieren um die Zugriffseinschränkung für Module zu implementieren. Bei Angabe von Publizierungs- oder Deaktivierungsdatum im Modul wird dies im Editiermodus angezeigt, im Frontend zeigt es die Tags nicht an (im Gegensatz zur Einschränkung von Artikel).
+
+REDAXO legt den generierten Artikelinhalt in einem Cache ab. dbac schreibt deshalb eine Prüfung in diesen Cache, die bei jedem Aufruf läuft. So greifen Publizierung und Deaktivierung zum richtigen Zeitpunkt, egal wer den Cache erzeugt hat. Beim Ändern der Einstellung *Module* sowie bei Installation, Update und Deinstallation werden die generierten Artikelinhalte gelöscht und neu erzeugt.
 
 ## Anlegen der Metainfo-Felder
 

@@ -42,12 +42,11 @@ if ($activateInModules) {
 }
 
 /**  MEDIENPOOL **/
-// Gilt nur für Auslieferungen über den Media Manager (MEDIA_MANAGER_BEFORE_SEND).
+// Gilt nur für Auslieferungen über den Media Manager (MEDIA_MANAGER_BEFORE_SEND), im Frontend und im
+// Backend (der Media Manager liefert auch unter /redaxo/index.php?rex_media_type=… ohne Login aus).
 // Direkte Aufrufe von /media/<datei> werden NICHT geprüft.
 if ($activateInMediapool) {
-    if (rex::isFrontend()) {
-        registerEP_MEDIA_MANAGER_BEFORE_SEND();
-    }
+    registerEP_MEDIA_MANAGER_BEFORE_SEND();
 
     // Übergangslösung: flatpickr für die dbac-Datumsfelder im Metainfo-Overlay von MediaPlace.
     // Details in assets/js/flatpickr-dynamic.js und im README (Zusammenspiel mit MediaPlace).

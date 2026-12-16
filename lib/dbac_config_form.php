@@ -7,9 +7,16 @@ class dbac_config_form extends rex_config_form
 {
     protected function save()
     {
+        $moduleBefore = (bool) rex_config::get('dbac', 'module');
+
         $result = parent::save();
         if (true !== $result) {
             return $result;
+        }
+
+        // Die Modul-Prüfung steckt im generierten Artikel-Cache: bei Änderung neu erzeugen lassen.
+        if ($moduleBefore !== (bool) rex_config::get('dbac', 'module')) {
+            dbac_clear_article_content_cache();
         }
 
         $errors = dbac_metainfo::sync();

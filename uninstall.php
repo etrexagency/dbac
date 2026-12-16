@@ -9,6 +9,11 @@ $addon = rex_addon::get('dbac');
 
 rex_dir::delete($addon->getDataPath());
 
+// Generierte Artikelinhalte enthalten Aufrufe von dbac_slice_visible(): neu erzeugen lassen.
+foreach (glob(rex_path::addonCache('structure', '*.content')) ?: [] as $file) {
+    rex_file::delete($file);
+}
+
 // SQL-Anweisungen können auch weiterhin über die `uninstall.sql` ausgeführt werden.
 // Empfohlen wird aber die SQL-Anweisungen in der `uninstall.php` auszuführen
 // Siehe auch https://redaxo.org/doku/master/datenbank-tabellen

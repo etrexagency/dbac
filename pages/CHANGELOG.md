@@ -2,6 +2,16 @@
 
 ## Versionen
 
+### 1.2.0
+
+**Sicherheitsupdate – Aktualisierung empfohlen.**
+
+- Module: Die Sichtbarkeit wurde nur beim Generieren des Artikel-Caches entschieden. Rief eine angemeldete Person die Seite zuerst auf, war das Modul danach für alle sichtbar, auch vor dem Publizierungs- bzw. nach dem Deaktivierungsdatum. Jetzt steckt eine Prüfung im Cache, die bei jedem Aufruf läuft. Module in weiteren Sprachen werden jetzt ebenfalls geschützt.
+- Medien: Media-Manager-URLs unter `/redaxo/index.php?rex_media_type=…` wurden nicht geprüft (ohne Login erreichbar). Die Prüfung läuft jetzt auch im Backend; angemeldete Backend-Benutzer behalten die Vorschau.
+- Medien: Dateien mit Deaktivierungsdatum werden nicht mehr mit `public, max-age=31536000, immutable` ausgeliefert, sondern mit `private, no-cache`; die Vorschau gesperrter Dateien mit `private, no-store`.
+- Nicht lesbare Datumsangaben sperren jetzt (fail-closed) statt freizugeben, bei Medien, Artikeln und Modulen.
+- Generierte Artikelinhalte werden bei Update, Installation, Deinstallation und beim Ändern der Einstellung *Module* gelöscht.
+
 ### 1.1.11
 
 - Metainfo-Felder werden nur noch beim Speichern der Einstellungen sowie in `install.php`/`update.php` angelegt bzw. entfernt, nicht mehr bei jedem Request in `boot.php`

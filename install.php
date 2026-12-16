@@ -6,3 +6,8 @@
 // Fehler stehen im System-Log; die Installation wird dadurch nicht abgebrochen.
 
 dbac_metainfo::sync();
+
+// Generierte Artikelinhalte neu erzeugen lassen (Modul-Prüfung zur Laufzeit, siehe registerEP_SLICE_SHOW).
+foreach (glob(rex_path::addonCache('structure', '*.content')) ?: [] as $file) {
+    rex_file::delete($file);
+}
